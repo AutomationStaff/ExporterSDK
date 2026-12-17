@@ -14,7 +14,7 @@
 
 //This value is incremented when data structures or interface function definitions change
 //Automation will not load export DLLs whose interface version does not match the latest version
-#define AUCAREXPORT_DLL_INTERFACE_VERSION 29
+#define AUCAREXPORT_DLL_INTERFACE_VERSION 32
 
 
 #define AUCAREXPORT_MAX_DATA_ITEM_COUNT 16
@@ -84,6 +84,10 @@ extern "C" {          // we need to export the C interface
 		//Gets the user-supplied boolean information
 		AUCAREXPORTDLL_FUNCTION(GetRequiredBoolData, AuCarExpArray<AuCarExpUIBoolData>& boolData, wchar_t const* locale);
 
+		//Gets info for an OK/Cancel dialog to show to the user before exporting
+		//Empty strings will result in no dialog shown
+		AUCAREXPORTDLL_FUNCTION(GetDialogData, AuCarExpUIDialogData* retDialogData, wchar_t const* locale, const AuCarExpCarData* carData);
+
 
 		//Functions called when actually exporting:
 
@@ -117,7 +121,8 @@ extern "C" {          // we need to export the C interface
 
 		//Export an exhaust line
 		//meshes will include piping, catalytic converter, mufflers and exhaust tip fixture (if present)
-		AUCAREXPORTDLL_FUNCTION(AddExhaust, const AuCarExpArray<AuCarExpMesh*>& meshes, const AuCarExpArray<AuCarExpVector>& points);
+		//endsInOutlet: will be true if the line ends at an exhaust tip, false if it converges with another exhaust line
+		AUCAREXPORTDLL_FUNCTION(AddExhaust, const AuCarExpArray<AuCarExpMesh*>& meshes, const AuCarExpArray<AuCarExpVector>& points, bool endsInOutlet);
 
 		//Set the driver and bonnet camera positions
 		AUCAREXPORTDLL_FUNCTION(AddCameraPositions, const AuCarExpCameraData& driverCam, const AuCarExpCameraData& bonnetCam);

@@ -154,6 +154,35 @@ AuCarExpErrorCode AuCarExportDLL::GetRequiredBoolData(AuCarExpArray<AuCarExpUIBo
 	return AuCarExpErrorCode_Success;
 }
 
+//Gets info for an OK/Cancel dialog to show to the user before exporting
+//Empty strings will result in no dialog shown
+AuCarExpErrorCode AuCarExportDLL::GetDialogData(AuCarExpUIDialogData* retDialogData, wchar_t const* locale, const AuCarExpCarData* carData)
+{
+	AuExpManager::CreateInstance();
+
+	//get the export directory:
+	std::wstring exportDirectory;
+	const AuCarExpErrorCode status = AuExpManager::Instance()->GetExportDirectory(exportDirectory);
+
+	if (status == AuCarExpErrorCode_Success)
+	{
+		exportDirectory += L"\\";
+		exportDirectory += carData->GetCarName();
+		
+		//check the directory exists:
+		const DWORD att = GetFileAttributes(exportDirectory.c_str());
+
+		if (att != INVALID_FILE_ATTRIBUTES && att & FILE_ATTRIBUTE_DIRECTORY)
+		{
+			//directory exists, show a confirm overwrite message to the user:
+			wcscpy_s(retDialogData->Heading, L"Confirm overwrite?");
+			wcscpy_s(retDialogData->Message, L"This car export already exists and will be overwritten.");
+		}
+	}
+	
+	return status;
+}
+
 
 AuCarExpErrorCode AuCarExportDLL::BeginExport(const AuCarExpCarData* carData, AuCarExpArray<wchar_t>& retDir, unsigned int* retFlags)
 {
@@ -237,7 +266,8 @@ AuCarExpErrorCode  AuCarExportDLL::AddEngineMeshInstance(const AuCarExpMeshInsta
 
 //Export an exhaust line
 //meshes will include piping, catalytic converter, mufflers and exhaust tip fixture (if present)
-AuCarExpErrorCode  AuCarExportDLL::AddExhaust(const AuCarExpArray<AuCarExpMesh*>& meshes, const AuCarExpArray<AuCarExpVector>& points)
+//endsInOutlet: will be true if the line ends at an exhaust tip, false if it converges with another exhaust line
+AuCarExpErrorCode  AuCarExportDLL::AddExhaust(const AuCarExpArray<AuCarExpMesh*>& meshes, const AuCarExpArray<AuCarExpVector>& points, bool endsInOutlet)
 {
 	for (unsigned int i = 0; i < meshes.GetCount(); i++)
 	{

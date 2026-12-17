@@ -135,6 +135,7 @@ public:
 	unsigned int GetCount() const { return m_Count; }
 
 	T& operator [](int index) const { return m_Data[index]; }
+	T& operator [](unsigned int index) const { return m_Data[index]; }
 
 	AuCarExpArray<T>(T* data, unsigned int count) : m_Data(data), m_Count(count) {}
 
@@ -222,6 +223,11 @@ public:
 	AUCAREXPVECTOR_OPERATOR_FLOAT_COMPOUND(*= );
 	AUCAREXPVECTOR_OPERATOR_FLOAT_COMPOUND(/= );
 
+	inline bool operator ==(const AuCarExpVector& other)
+	{
+		return this->Distance(other) < 0.001f;
+	}
+
 	inline float DotProduct(const AuCarExpVector& other) const { return this->x * other.x + this->y * other.y + this->z * other.z; }
 
 	inline AuCarExpVector CrossProduct(const AuCarExpVector& other) const
@@ -243,6 +249,44 @@ public:
 
 	AuCarExpVector() : x(0.0f), y(0.0f), z(0.0f) {}
 	AuCarExpVector(float xVal, float yVal, float zVal) : x(xVal), y(yVal), z(zVal) {}
+
+	// Helper function to calculate the distance between two vertices
+	float Distance(const AuCarExpVector& b) const
+	{
+		const AuCarExpVector& a = *this;
+		const float dx = a.x - b.x;
+		const float dy = a.y - b.y;
+		const float dz = a.z - b.z;
+		return sqrtf(dx * dx + dy * dy + dz * dz);
+	}
+	// Helper function to calculate the distance between two vertices
+	float Length() const
+	{
+		const AuCarExpVector& a = *this;
+		const float dx = a.x;
+		const float dy = a.y;
+		const float dz = a.z;
+		return sqrtf(dx * dx + dy * dy + dz * dz);
+	}
+	// Helper function to calculate the distance between two vertices
+	float LengthSq() const
+	{
+		const AuCarExpVector& a = *this;
+		const float dx = a.x;
+		const float dy = a.y;
+		const float dz = a.z;
+		return (dx * dx + dy * dy + dz * dz);
+	}
+
+	AuCarExpVector Normalized() const
+	{
+		return *this / Length();
+	}
+
+	AuCarExpVector& Normalize()
+	{
+		return *this /= Length();
+	}
 };
 
 
@@ -403,6 +447,7 @@ public:
 	inline unsigned int GetTint() const { return m_Tint; }
 	inline unsigned int GetSecondaryTint() const { return m_SecondaryTint; }
 	inline unsigned int GetEmmissiveTint() const { return m_EmmissiveTint; }
+	inline float GetEmmissiveMultiplier() const { return  m_EmmissiveMultiplier; }
 
 	inline bool GetAlphaBlendEnabled() const { return (m_Flags & AuCarExpMaterialFlags_AlphaBlendEnabled) != 0; }
 	inline bool GetAlphaTestEnabled() const { return (m_Flags & AuCarExpMaterialFlags_AlphaTestEnabled) != 0; }
@@ -467,6 +512,7 @@ protected:
 	float m_DiffuseTextureToColourLerp = 0.0f;
 
 	unsigned int m_EmmissiveTint = 0x00000000;
+	float m_EmmissiveMultiplier = 1.0f;
 
 	AuCarExpTextureData m_DiffuseMapData;
 	AuCarExpTextureData m_SecondaryDiffuseMapData;
@@ -618,9 +664,9 @@ struct AuCarExpUIStringData
 {
 public:
 
-	static const unsigned int LABEL_STRING_LENGTH = 63;
-	static const unsigned int TOOLTIP_STRING_LENGTH = 511;
-	static const unsigned int VALUE_STRING_LENGTH = 511;
+	static constexpr unsigned int LABEL_STRING_LENGTH = 63;
+	static constexpr unsigned int TOOLTIP_STRING_LENGTH = 511;
+	static constexpr unsigned int VALUE_STRING_LENGTH = 511;
 
 	TCHAR Label[LABEL_STRING_LENGTH + 1] = TEXT("");
 	TCHAR ToolTip[TOOLTIP_STRING_LENGTH + 1] = TEXT("");
@@ -631,12 +677,23 @@ struct AuCarExpUIBoolData
 {
 public:
 
-	static const unsigned int LABEL_STRING_LENGTH = 63;
-	static const unsigned int TOOLTIP_STRING_LENGTH = 511;
+	static constexpr unsigned int LABEL_STRING_LENGTH = 63;
+	static constexpr unsigned int TOOLTIP_STRING_LENGTH = 511;
 
 	TCHAR Label[LABEL_STRING_LENGTH + 1] = TEXT("");
 	TCHAR ToolTip[TOOLTIP_STRING_LENGTH + 1] = TEXT("");
 	bool Value = false;
+};
+
+struct AuCarExpUIDialogData
+{
+public:
+
+	static constexpr unsigned int HEADING_STRING_LENGTH = 63;
+	static constexpr unsigned int MESSAGE_STRING_LENGTH = 511;
+
+	TCHAR Heading[HEADING_STRING_LENGTH + 1] = TEXT("");
+	TCHAR Message[MESSAGE_STRING_LENGTH + 1] = TEXT("");
 };
 
 class AuCarExpCarData
@@ -655,6 +712,7 @@ public:
 	inline const AuCarExpUIBoolData* GetBoolData(unsigned int index) const { return &m_BoolData[index]; }
 	inline unsigned int GetBoolDataCount() const { return m_BoolDataCount; }
 
+	inline bool IsHighResolution() const { return m_HighResolution; }
 protected:
 
 	TCHAR m_CarName[512] = TEXT("");
@@ -668,6 +726,8 @@ protected:
 
 	AuCarExpUIBoolData* m_BoolData = nullptr;
 	unsigned int m_BoolDataCount = 0;
+
+	bool m_HighResolution = false;
 };
 
 //Class that contains PCM Samples
